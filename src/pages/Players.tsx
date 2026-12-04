@@ -43,6 +43,7 @@ const VIEWS: Record<string, { label: string; main: string; cols: string[]; pos?:
   defense: { label: 'Défense', main: 'ptsAvg', cols: ['tk', 'int', 'cs', 'g', 'a', 'y'] },
   attaque: { label: 'Attaque', main: 'g', cols: ['pen', 'a', 'xg', 'xa', 'kp'] },
   discipline: { label: 'Discipline', main: 'y', cols: ['rc', 'og', 'cards'] },
+  // Supersubs : seulement les joueurs entrés en jeu plus souvent que titularisés sur la période.
   supersubs: { label: 'Supersubs', main: 'subAvg', cols: ['subs', 'starts', 'g', 'a'] },
 };
 const SORTS = ['ptsAvg', 'value', 'prix', 'pts', 'trend', 'subAvg', 'g', 'a', 'note', 'min', 'tk', 'sav', 'cs', 'xg', 'xa', 'kp', 'y'];
@@ -70,7 +71,9 @@ export function Players() {
   const minSel = get('min', 'auto');
   const only = get('seul', '');
   const prixMax = get('prix', 'all');
-  const sort = get('tri', V.main);
+  // Filtre « Bons supersubs » : on classe par points par entrée en jeu, pas par points par match.
+  const defSort = only === 'ss' && V.main === 'ptsAvg' ? 'subAvg' : V.main;
+  const sort = get('tri', defSort);
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(50);
   const [sheet, setSheet] = useState<'filtres' | 'tri' | null>(null);
@@ -92,7 +95,7 @@ export function Players() {
       .map(p => ({ p, s: windowStats(p, period, d.lastRound) }))
       .filter(({ p, s: w }) =>
         w.apps > 0 && (pos === 'all' || p.pos === pos) && (club === 'all' || p.club === club) &&
-        (view === 'supersubs' ? w.subs > 0 : w.min >= minMin || (view === 'discipline' && w.y + w.rc > 0)) &&
+        (view === 'supersubs' ? w.subs > 0 && w.subs > w.starts : w.min >= minMin || (view === 'discipline' && w.y + w.rc > 0)) &&
         (role === 'all' || (role === 'tit' ? w.starts >= w.subs : w.subs > w.starts)) &&
         (prixMax === 'all' || (p.prix != null && p.prix <= Number(prixMax))) &&
         (only !== 'dispo' || (!p.absence && !p.left)) && (only !== 'ss' || p.superSub) && (only !== 'fav' || fav.isPlayer(p.id)) &&
@@ -153,8 +156,8 @@ export function Players() {
               <>
                 <h2 className="sheet-title">Trier par</h2>
                 <div className="group sheet-list">
-                  {[...new Set([V.main, ...SORTS])].map(k => (
-                    <button key={k} className="row link" aria-pressed={sort === k} onClick={() => { set('tri', k, V.main); setSheet(null); }}>
+                  {[...new Set([defSort, ...SORTS])].map(k => (
+                    <button key={k} className="row link" aria-pressed={sort === k} onClick={() => { set('tri', k, defSort); setSheet(null); }}>
                       <span className="grow">{S[k].label}</span>{sort === k && <span className="accent strong">✓</span>}
                     </button>
                   ))}

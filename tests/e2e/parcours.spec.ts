@@ -209,7 +209,10 @@ test('Comparer deux joueurs depuis une fiche, départs et palmarès', async ({ p
   const season = JSON.parse(fs.readFileSync('public/data/season.json', 'utf8'));
   const byGoals = [...season.players].sort((x: { logs: { g: number }[] }, y: { logs: { g: number }[] }) =>
     y.logs.reduce((s, L) => s + L.g, 0) - x.logs.reduce((s, L) => s + L.g, 0));
-  const [a, b] = byGoals.filter((p: { id: number }) => !palm.moves?.[p.id]);
+  const nGoals = (p: { logs: { g: number }[] }) => p.logs.reduce((s, L) => s + L.g, 0);
+  const pool = byGoals.filter((p: { id: number }) => !palm.moves?.[p.id]);
+  // Second joueur avec moins de buts que le premier, pour qu'un seul des deux soit en gras.
+  const a = pool[0], b = pool.find((p: { logs: { g: number }[] }) => nGoals(p) < nGoals(a));
   await page.goto(`/#/joueur/${a.id}`);
   await page.getByRole('link', { name: /^Comparer/ }).click();
   // Le choix du second joueur s'ouvre tout seul.
